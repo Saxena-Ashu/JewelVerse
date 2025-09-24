@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Jewelry Try-On - Catalog</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>AR Jewelry Try-On Experience</h1>
+            <p>Discover our exquisite collection and try them on virtually</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Rings Section -->
+        <section class="jewelry-category">
+            <h2>Rings</h2>
+            <div class="jewelry-grid">
+                {% for item in jewelry_data.rings %}
+                <div class="jewelry-card">
+                    <div class="jewelry-image">
+                        <img src="{{ url_for('static', filename='images/' + item.image) }}" 
+                             alt="{{ item.name }}" 
+                             onerror="this.src='{{ url_for('static', filename='images/placeholder-ring.png') }}'">
+                    </div>
+                    <div class="jewelry-info">
+                        <h3>{{ item.name }}</h3>
+                        <p class="price">{{ item.price }}</p>
+                        <a href="{{ url_for('try_on', jewelry_type='rings', jewelry_id=item.id) }}" 
+                           class="try-on-btn">Try On</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Necklaces Section -->
+        <section class="jewelry-category">
+            <h2>Necklaces</h2>
+            <div class="jewelry-grid">
+                {% for item in jewelry_data.necklaces %}
+                <div class="jewelry-card">
+                    <div class="jewelry-image">
+                        <img src="{{ url_for('static', filename='images/' + item.image) }}" 
+                             alt="{{ item.name }}"
+                             onerror="this.src='{{ url_for('static', filename='images/placeholder-necklace.png') }}'">
+                    </div>
+                    <div class="jewelry-info">
+                        <h3>{{ item.name }}</h3>
+                        <p class="price">{{ item.price }}</p>
+                        <a href="{{ url_for('try_on', jewelry_type='necklaces', jewelry_id=item.id) }}" 
+                           class="try-on-btn">Try On</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Earrings Section -->
+        <section class="jewelry-category">
+            <h2>Earrings</h2>
+            <div class="jewelry-grid">
+                {% for item in jewelry_data.earrings %}
+                <div class="jewelry-card">
+                    <div class="jewelry-image">
+                        <img src="{{ url_for('static', filename='images/' + item.image) }}" 
+                             alt="{{ item.name }}"
+                             onerror="this.src='{{ url_for('static', filename='images/placeholder-earring.png') }}'">
+                    </div>
+                    <div class="jewelry-info">
+                        <h3>{{ item.name }}</h3>
+                        <p class="price">{{ item.price }}</p>
+                        <a href="{{ url_for('try_on', jewelry_type='earrings', jewelry_id=item.id) }}" 
+                           class="try-on-btn">Try On</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Bracelets Section -->
+        <section class="jewelry-category">
+            <h2>Bracelets</h2>
+            <div class="jewelry-grid">
+                {% for item in jewelry_data.bracelets %}
+                <div class="jewelry-card">
+                    <div class="jewelry-image">
+                        <img src="{{ url_for('static', filename='images/' + item.image) }}" 
+                             alt="{{ item.name }}"
+                             onerror="this.src='{{ url_for('static', filename='images/placeholder-bracelet.png') }}'">
+                    </div>
+                    <div class="jewelry-info">
+                        <h3>{{ item.name }}</h3>
+                        <p class="price">{{ item.price }}</p>
+                        <a href="{{ url_for('try_on', jewelry_type='bracelets', jewelry_id=item.id) }}" 
+                           class="try-on-btn">Try On</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 AR Jewelry Experience. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>

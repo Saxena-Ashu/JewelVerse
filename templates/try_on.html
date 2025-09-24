@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Try On - {{ jewelry_item.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <a href="{{ url_for('catalog') }}" class="back-btn">&larr; Back to Catalog</a>
+            <h1>AR Try-On Experience</h1>
+        </div>
+    </header>
+
+    <main class="container try-on-main">
+        <div class="jewelry-selection">
+            <div class="selected-jewelry">
+                <img src="{{ url_for('static', filename='images/' + jewelry_item.image) }}" 
+                     alt="{{ jewelry_item.name }}"
+                     onerror="this.src='{{ url_for('static', filename='images/placeholder-' + jewelry_type[:-1] + '.png') }}'">
+                <div class="jewelry-details">
+                    <h2>{{ jewelry_item.name }}</h2>
+                    <p class="price">{{ jewelry_item.price }}</p>
+                    <p class="jewelry-type">{{ jewelry_type.title()[:-1] }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="camera-section">
+            <div class="camera-container">
+                <video id="video" autoplay muted></video>
+                <canvas id="overlay-canvas"></canvas>
+                <div class="camera-controls">
+                    <button id="start-camera" class="control-btn">Start Camera</button>
+                    <button id="stop-camera" class="control-btn">Stop Camera</button>
+                </div>
+            </div>
+            
+            <div class="instructions">
+                <h3>Instructions:</h3>
+                <ul id="jewelry-instructions">
+                    {% if jewelry_type == 'rings' %}
+                    <li>Position your hand in front of the camera</li>
+                    <li>Show your ring finger clearly</li>
+                    <li>Keep your hand steady for best results</li>
+                    {% elif jewelry_type == 'necklaces' %}
+                    <li>Position your upper body in the camera view</li>
+                    <li>Keep your shoulders and neck area visible</li>
+                    <li>Maintain good lighting for accurate positioning</li>
+                    {% elif jewelry_type == 'earrings' %}
+                    <li>Face the camera directly</li>
+                    <li>Keep your ears visible</li>
+                    <li>Avoid covering your ears with hair</li>
+                    {% elif jewelry_type == 'bracelets' %}
+                    <li>Show your wrist clearly to the camera</li>
+                    <li>Position your hand and forearm in view</li>
+                    <li>Keep your wrist steady for best fit</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/ar-tryon.js') }}"></script>
+    <script>
+        // Initialize AR Try-On
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectedJewelry = {
+                id: {{ jewelry_item.id }},
+                name: "{{ jewelry_item.name }}",
+                overlay: "{{ jewelry_item.overlay }}",
+                type: "{{ jewelry_type }}"
+            };
+            initARTryOn(selectedJewelry);
+        });
+    </script>
+</body>
+</html>
