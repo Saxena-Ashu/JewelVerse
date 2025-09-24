@@ -1,4 +1,4 @@
-from flask import Flask, render_template, jsonify, request, session
+from flask import Flask, render_template, jsonify, request, session, redirect, url_for, flash
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -7,9 +7,46 @@ import base64
 import os
 from PIL import Image
 import io
+from rembg import remove
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SESSION_SECRET', 'jewelry_ar_dev_key_change_in_production')
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+app.config['UPLOAD_FOLDER'] = 'static/images/jewelry'
+
+# Ensure upload directory exists
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def process_jewelry_image(image_path, jewelry_type, jewelry_id):
+    """Process uploaded jewelry image and create overlay version with background removed"""
+    try:
+        # Load original image
+        original_image = Image.open(image_path)
+        
+        # Create overlay version with background removed
+        overlay_image = remove(original_image)
+        
+        # Save both versions
+        base_name = f"{jewelry_type[:-1]}{jewelry_id}"  # Remove 's' from plural
+        
+        # Save original (convert to PNG if needed)
+        original_path = os.path.join(app.config['UPLOAD_FOLDER'], f"{base_name}.png")
+        original_image.save(original_path, 'PNG')
+        
+        # Save overlay version
+        overlay_path = os.path.join(app.config['UPLOAD_FOLDER'], f"{base_name}_overlay.png")
+        overlay_image.save(overlay_path, 'PNG')
+        
+        return True, f"Images processed successfully: {base_name}.png and {base_name}_overlay.png"
+    
+    except Exception as e:
+        return False, f"Error processing image: {str(e)}"
 
 # Initialize MediaPipe
 mp_drawing = mp.solutions.drawing_utils
@@ -111,6 +148,67 @@ def try_on(jewelry_type, jewelry_id):
     return render_template('try_on.html', 
                          jewelry_item=selected_item, 
                          jewelry_type=jewelry_type)
+
+@app.route('/upload')
+def upload_page():
+    """Image upload page for jewelry management"""
+    return render_template('upload.html')
+
+@app.route('/upload-jewelry', methods=['POST'])
+def upload_jewelry():
+    """Handle jewelry image upload with automatic background removal"""
+    if 'file' not in request.files:
+        flash('No file selected')
+        return redirect(request.url)
+    
+    file = request.files['file']
+    jewelry_type = request.form.get('jewelry_type')
+    jewelry_id = request.form.get('jewelry_id')
+    jewelry_name = request.form.get('jewelry_name', 'New Jewelry Item')
+    jewelry_price = request.form.get('jewelry_price', '$0')
+    
+    if file.filename == '':
+        flash('No file selected')
+        return redirect(request.url)
+    
+    if file and allowed_file(file.filename) and jewelry_type and jewelry_id:
+        filename = secure_filename(file.filename)
+        temp_path = os.path.join(app.config['UPLOAD_FOLDER'], 'temp_' + filename)
+        file.save(temp_path)
+        
+        # Process image and create overlay version
+        success, message = process_jewelry_image(temp_path, jewelry_type, int(jewelry_id))
+        
+        # Clean up temp file
+        os.remove(temp_path)
+        
+        if success:
+            flash(f'Success! {message}')
+            # Update jewelry data in memory (in production, save to database)
+            base_name = f"{jewelry_type[:-1]}{jewelry_id}"
+            new_item = {
+                'id': int(jewelry_id),
+                'name': jewelry_name,
+                'price': jewelry_price,
+                'image': f'jewelry/{base_name}.png',
+                'overlay': f'jewelry/{base_name}_overlay.png'
+            }
+            
+            if jewelry_type in JEWELRY_DATA:
+                # Update existing or add new
+                existing = next((item for item in JEWELRY_DATA[jewelry_type] if item['id'] == int(jewelry_id)), None)
+                if existing:
+                    existing.update(new_item)
+                else:
+                    JEWELRY_DATA[jewelry_type].append(new_item)
+            
+        else:
+            flash(f'Error: {message}')
+        
+        return redirect(url_for('upload_page'))
+    
+    flash('Invalid file type. Please upload PNG, JPG, JPEG, or GIF files.')
+    return redirect(request.url)
 
 @app.route('/api/jewelry', methods=['GET'])
 def get_jewelry_data():
